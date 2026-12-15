@@ -1,0 +1,22 @@
+# System daemon: runs "boot" (and other system-scope) automations as root,
+# before anyone logs in. The instance name is the desktop user whose config
+# to read, e.g. autoboot-system@sidd.service reads ~sidd/.config/autoboot/automations.yaml.
+[Unit]
+Description=Autoboot boot-time automations for %i
+Documentation=file:///opt/autoboot/README.md
+Wants=NetworkManager.service
+After=NetworkManager.service remote-fs.target
+
+[Service]
+Type=simple
+ExecStart=/opt/autoboot/bin/autoboot --user %i daemon --scope system
+Restart=on-failure
+RestartSec=5
+# Only the hotspot action keeps root; shell actions run as %i (see context.py).
+# Light hardening: /usr, /boot and /etc are read-only for this service.
+ProtectSystem=full
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+
+[Install]
+WantedBy=multi-user.target

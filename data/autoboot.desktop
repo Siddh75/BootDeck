@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Autoboot
+Comment=Edit "when X happens, do Y" automations
+Exec=/usr/local/bin/autoboot-gui
+Icon=preferences-system
+Terminal=false
+Categories=Settings;Utility;GTK;
+Keywords=automation;startup;boot;login;hotspot;

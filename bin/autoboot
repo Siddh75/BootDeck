@@ -1,0 +1,13 @@
+#!/usr/bin/python3 -I
+# Entry point for the CLI and both daemons. Uses the system Python on purpose
+# (python3-yaml, python3-gi come from apt) and -I so the root daemon ignores
+# PYTHONPATH and user site-packages.
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+sys.path.insert(0, ROOT)
+
+from autoboot.cli import main  # noqa: E402
+
+sys.exit(main())
