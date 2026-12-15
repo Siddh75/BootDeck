@@ -1,6 +1,6 @@
 """Trigger: once when you log in to the desktop (user daemon)."""
 
-from autoboot.plugin import Field, Trigger
+from bootdeck.plugin import Field, Trigger
 
 
 class LoginTrigger(Trigger):

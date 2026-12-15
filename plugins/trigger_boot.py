@@ -1,6 +1,6 @@
 """Trigger: once per boot, in the system daemon (before anyone logs in)."""
 
-from autoboot.plugin import Field, Trigger
+from bootdeck.plugin import Field, Trigger
 
 
 class BootTrigger(Trigger):

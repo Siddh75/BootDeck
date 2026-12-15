@@ -6,7 +6,7 @@ your own Wi-Fi device from `nmcli device`.
 ## 0. Before installing (no system changes)
 
 ```bash
-cd autoboot
+cd bootdeck
 python3 -m unittest discover -s tests          # expect: OK
 nmcli -f WIFI-PROPERTIES.AP device show wlo1   # expect: yes
 ```
@@ -15,22 +15,22 @@ nmcli -f WIFI-PROPERTIES.AP device show wlo1   # expect: yes
 
 ```bash
 ./install.sh
-autoboot status          # expect: system daemon: active, user daemon: active
+bootdeck status          # expect: system daemon: active, user daemon: active
 ```
 
-Open **Autoboot** from Activities, or edit `~/.config/autoboot/automations.yaml`:
+Open **BootDeck** from Activities, or edit `~/.config/bootdeck/automations.yaml`:
 
 * **Hotspot on boot:** set your own `ssid` and `password` (8 or more characters), then enable it.
 * **Open app at login:** set `command` to the app you want, then enable it.
 
 ```bash
-autoboot validate        # expect: 2 valid, 0 error(s)
+bootdeck validate        # expect: 2 valid, 0 error(s)
 ```
 
 ## 2. Dry runs (still no changes)
 
 ```bash
-autoboot run "Hotspot on boot" --dry-run
+bootdeck run "Hotspot on boot" --dry-run
 ```
 
 Expect:
@@ -43,7 +43,7 @@ If you're on Wi-Fi, also expect the warning that the hotspot will
 disconnect it.
 
 ```bash
-autoboot run "Open app at login" --dry-run
+bootdeck run "Open app at login" --dry-run
 ```
 
 Expect: `would run: systemd-run --user ... -- <your app>`.
@@ -51,7 +51,7 @@ Expect: `would run: systemd-run --user ... -- <your app>`.
 ## 3. Real run of the login automation (no reboot)
 
 ```bash
-autoboot run "Open app at login"
+bootdeck run "Open app at login"
 ```
 
 Your app opens. Close it again.
@@ -68,7 +68,7 @@ The app opens by itself within a few seconds of the desktop appearing.
 Then check the logs:
 
 ```bash
-journalctl -u autoboot-system@$USER -b
+journalctl -u bootdeck-system@$USER -b
 ```
 
 Expect:
@@ -78,27 +78,27 @@ Expect:
 * `finished OK`
 
 ```bash
-journalctl --user -u autoboot -b
+journalctl --user -u bootdeck -b
 ```
 
 Expect:
 
 * `[Open app at login] triggered (trigger=login)`
-* `started <app> as unit autoboot-...`
+* `started <app> as unit bootdeck-...`
 * `finished OK`
 
 ```bash
-nmcli -t -f NAME,DEVICE connection show --active | grep autoboot-hotspot
+nmcli -t -f NAME,DEVICE connection show --active | grep bootdeck-hotspot
 ```
 
-Expect: `autoboot-hotspot:wlo1`.
+Expect: `bootdeck-hotspot:wlo1`.
 
 ## 6. Reliability checks (optional)
 
 | Do this | Expect |
 |---|---|
-| `sudo systemctl restart autoboot-system@$USER` | Log says "already ran this boot". The hotspot isn't restarted. |
-| Close the GUI | `autoboot status` still shows both daemons active. |
+| `sudo systemctl restart bootdeck-system@$USER` | Log says "already ran this boot". The hotspot isn't restarted. |
+| Close the GUI | `bootdeck status` still shows both daemons active. |
 | Put `password: short` in the YAML | Within 3 seconds the journal shows `'password' must be 8-63 characters ... (this automation is skipped)`. The login automation keeps working. |
 | Add an action `{type: launch, command: /no/such/app}` and run it | That action logs `program not found`. The following actions still run, and the daemon stays up. |
 | Log out and log back in | The app opens again (once per login). |
@@ -107,8 +107,8 @@ Expect: `autoboot-hotspot:wlo1`.
 
 ```bash
 ./uninstall.sh
-nmcli connection delete autoboot-hotspot
+nmcli connection delete bootdeck-hotspot
 ```
 
-The first command removes autoboot and keeps your config. The second removes
+The first command removes bootdeck and keeps your config. The second removes
 the hotspot; until you run it, NetworkManager still autoconnects it at boot.

@@ -1,4 +1,4 @@
-"""Load, validate and save ~/.config/autoboot/automations.yaml.
+"""Load, validate and save ~/.config/bootdeck/automations.yaml.
 
 Validation never stops at the first problem: every bad automation is reported
 (with its line number) and skipped, and the good ones still run.
@@ -23,8 +23,8 @@ TRIGGER_COMMON = {"type", "scope"}
 ACTION_COMMON = {"type"}
 
 HEADER = """\
-# Autoboot automations. Edit by hand or with `autoboot-gui`.
-# Check it with:  autoboot validate      List plugins:  autoboot plugins
+# BootDeck automations. Edit by hand or with `bootdeck-gui`.
+# Check it with:  bootdeck validate      List plugins:  bootdeck plugins
 # Note: the GUI rewrites this file, so comments other than this header are lost.
 """
 
@@ -52,7 +52,7 @@ class LoadResult:
 
 
 def default_path(home: str | os.PathLike | None = None) -> Path:
-    return Path(home or Path.home()) / ".config/autoboot/automations.yaml"
+    return Path(home or Path.home()) / ".config/bootdeck/automations.yaml"
 
 
 def read_text(path: Path, owner_uid: int | None = None) -> str:

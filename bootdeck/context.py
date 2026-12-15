@@ -13,7 +13,7 @@ from pathlib import Path
 from . import status
 from .plugin import ActionError
 
-log = logging.getLogger("autoboot.run")
+log = logging.getLogger("bootdeck.run")
 
 
 class Context:
@@ -41,10 +41,10 @@ class Context:
         self.is_root = os.geteuid() == 0
 
         if scope == "system" and self.is_root:
-            self.state_dir = Path("/run/autoboot") / self.user
+            self.state_dir = Path("/run/bootdeck") / self.user
         else:
-            runtime = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/autoboot-{os.getuid()}"
-            self.state_dir = Path(runtime) / "autoboot"
+            runtime = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/bootdeck-{os.getuid()}"
+            self.state_dir = Path(runtime) / "bootdeck"
         self.state_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
 
         # Run history for the GUI. Root writes the system file (readable by

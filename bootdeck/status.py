@@ -2,9 +2,9 @@
 
 The daemons write it; the GUI reads it. One small JSON file per daemon:
 
-  system daemon (root):  /var/lib/autoboot/<user>/status.json
+  system daemon (root):  /var/lib/bootdeck/<user>/status.json
                          (root-owned, group-readable by <user> only)
-  user daemon and `autoboot run`:  ~/.local/state/autoboot/status.json
+  user daemon and `bootdeck run`:  ~/.local/state/bootdeck/status.json
 
 Both survive reboots, so the GUI can tell "ran this boot" from "last ran
 yesterday". Writing status must never break an automation, so every error
@@ -21,16 +21,16 @@ import threading
 import time
 from pathlib import Path
 
-log = logging.getLogger("autoboot.status")
+log = logging.getLogger("bootdeck.status")
 
 
 def system_path(user: str) -> Path:
-    return Path("/var/lib/autoboot") / user / "status.json"
+    return Path("/var/lib/bootdeck") / user / "status.json"
 
 
 def user_path(home: str | os.PathLike) -> Path:
     state = os.environ.get("XDG_STATE_HOME") or os.path.join(home, ".local/state")
-    return Path(state) / "autoboot" / "status.json"
+    return Path(state) / "bootdeck" / "status.json"
 
 
 def read(path: Path) -> dict:

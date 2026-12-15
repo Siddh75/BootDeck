@@ -1,4 +1,4 @@
-"""Things set to start automatically *outside* Autoboot: find them, report
+"""Things set to start automatically *outside* BootDeck: find them, report
 whether they ran, and switch them on/off.
 
 Sources:
@@ -22,11 +22,11 @@ Has it run? (Item.run)
 Controls (control()):
   autostart  sets X-GNOME-Autostart-enabled in the .desktop file, exactly like
              GNOME Tweaks. A package's entry is switched off with an override copy
-             in ~/.config/autostart (marked X-Autoboot-Override), never by editing /etc.
+             in ~/.config/autostart (marked X-BootDeck-Override), never by editing /etc.
   services   systemctl enable/disable (start at boot) and start/stop.
   timers     systemctl enable --now / disable --now; "run" starts its service.
   cron       your crontab only: a line is switched off by commenting it out
-             with "#autoboot-off# ". System cron files need root; read-only here.
+             with "#bootdeck-off# ". System cron files need root; read-only here.
 System-wide systemd changes go through polkit, so GNOME asks for your password.
 """
 
@@ -91,8 +91,11 @@ KINDS = {
     "service": "systemd services started at boot/login",
 }
 
-OFF_MARK = "#autoboot-off# "
-OVERRIDE_KEY = "X-Autoboot-Override"
+OFF_MARK = "#bootdeck-off# "
+OVERRIDE_KEY = "X-BootDeck-Override"
+# Written by this app before it was renamed from "Autoboot"; still recognised.
+OLD_OFF_MARK = "#autoboot-off# "
+OLD_OVERRIDE_KEY = "X-Autoboot-Override"
 
 
 def _run(argv: list[str], timeout: float = 10) -> str:
@@ -107,7 +110,7 @@ def _systemctl(user: bool) -> list[str]:
 
 
 def _is_ours(name: str) -> bool:
-    return name.startswith("autoboot")
+    return name.startswith(("bootdeck", "autoboot"))  # autoboot = this app's old name
 
 
 def _unit_name_unescape(s: str) -> str:
@@ -192,14 +195,14 @@ def _system_autostart_dirs() -> list[Path]:
 def _running_apps() -> dict[str, float | None]:
     """desktop id -> start time, for apps GNOME started that are still running."""
     out = _run(["systemctl", "--user", "list-units", "--type=scope,service", "--state=running",
-                "--no-legend", "--plain", "app-gnome-*", "autoboot-ext-*"])
+                "--no-legend", "--plain", "app-gnome-*", "bootdeck-ext-*"])
     names = [l.split()[0] for l in out.splitlines() if l.strip()]
     starts = {u: _ts(p.get("ActiveEnterTimestamp", ""))
               for u, p in _show(names, True, "Id,ActiveEnterTimestamp").items()}
     apps = {}
     for unit in names:
         m = (re.fullmatch(r"app-gnome-(.+)-\d+\.scope", unit) or
-             re.fullmatch(r"autoboot-ext-(.+)-[0-9a-f]{6}\.service", unit))
+             re.fullmatch(r"bootdeck-ext-(.+)-[0-9a-f]{6}\.service", unit))
         if m:
             app = _unit_name_unescape(m.group(1))
             apps[app] = min(filter(None, [apps.get(app), starts.get(unit)]), default=None)
@@ -242,7 +245,7 @@ def autostart(home: str | os.PathLike) -> list[Item]:
             enabled = False
             notes.append(f"not used on {':'.join(desktop)}")
         overrides = scope == "user" and any((d / fname).exists() for d in system_dirs)
-        ours = e.get(OVERRIDE_KEY, "").lower() == "true"
+        ours = "true" in (e.get(OVERRIDE_KEY, "").lower(), e.get(OLD_OVERRIDE_KEY, "").lower())
         if overrides:
             notes.append("switched off here (override in ~/.config/autostart)" if ours
                          else "your copy overrides the system entry")
@@ -276,8 +279,9 @@ def _cron_lines(text: str, has_user_field: bool, source: str, scope: str, path: 
     for raw in text.splitlines():
         line = raw.strip()
         enabled = True
-        if scope == "user" and line.startswith(OFF_MARK.strip()):
-            line, enabled = line[len(OFF_MARK.strip()):].strip(), False
+        for mark in (OFF_MARK, OLD_OFF_MARK):
+            if scope == "user" and line.startswith(mark.strip()):
+                line, enabled = line[len(mark.strip()):].strip(), False
         if not line or line.startswith("#") or _ENV_LINE.match(line):
             continue
         parts = line.split(None, 1 if line.startswith("@") else 5)
@@ -335,7 +339,7 @@ def cron() -> list[Item]:
         when = runs.get(item.command)
         by_hand = manual.get(f"cron:{item.command}")
         if by_hand and by_hand > (when or 0):
-            item.run = {"state": "ok", "when": by_hand, "detail": "run by hand from Autoboot"}
+            item.run = {"state": "ok", "when": by_hand, "detail": "run by hand from BootDeck"}
         elif when:
             item.run = {"state": "ok", "when": when, "detail": "cron doesn't record whether it succeeded"}
         else:
@@ -648,7 +652,7 @@ def _autostart_toggle(item: Item, on: bool) -> None:
             path.unlink()
             path.write_text(text, encoding="utf-8")
         e = _read_desktop(path)
-        if on and e.get(OVERRIDE_KEY, "").lower() == "true":
+        if on and "true" in (e.get(OVERRIDE_KEY, "").lower(), e.get(OLD_OVERRIDE_KEY, "").lower()):
             path.unlink()  # our own "switched off" override: removing it restores the package's entry
             return
         _set_desktop_key(path, "X-GNOME-Autostart-enabled", "true" if on else "false")
@@ -670,8 +674,10 @@ def _crontab_toggle(item: Item, on: bool) -> None:
     for i, line in enumerate(lines):
         if line.strip() == item.cron_line:
             if on:
-                lines[i] = line.replace(OFF_MARK.strip(), "", 1).lstrip()
-            elif not line.strip().startswith(OFF_MARK.strip()):
+                for mark in (OFF_MARK, OLD_OFF_MARK):
+                    line = line.replace(mark.strip(), "", 1) if line.lstrip().startswith(mark.strip()) else line
+                lines[i] = line.lstrip()
+            elif not line.strip().startswith((OFF_MARK.strip(), OLD_OFF_MARK.strip())):
                 lines[i] = OFF_MARK + line
             break
     else:
@@ -715,7 +721,7 @@ def control(item: Item, action: str) -> str:
         # so they keep running after this window closes.
         app_id = Path(item.path).name.removesuffix(".desktop") if item.kind == "autostart" else "cron"
         safe = _run(["systemd-escape", app_id]).strip() or "app"
-        unit = f"autoboot-ext-{safe}-{uuid.uuid4().hex[:6]}.service"
+        unit = f"bootdeck-ext-{safe}-{uuid.uuid4().hex[:6]}.service"
         argv = (["gio", "launch", item.path] if item.kind == "autostart"
                 else ["/bin/sh", "-c", item.command])
         _do(["systemd-run", "--user", "--collect", "--quiet", f"--unit={unit}",

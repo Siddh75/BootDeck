@@ -11,10 +11,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from autoboot import config  # noqa: E402
-from autoboot.context import Context  # noqa: E402
-from autoboot.engine import Engine  # noqa: E402
-from autoboot.plugin import load_plugins  # noqa: E402
+from bootdeck import config  # noqa: E402
+from bootdeck.context import Context  # noqa: E402
+from bootdeck.engine import Engine  # noqa: E402
+from bootdeck.plugin import load_plugins  # noqa: E402
 
 REGISTRY = load_plugins([ROOT / "plugins"])
 sys.path.insert(0, str(ROOT / "plugins"))
@@ -140,7 +140,7 @@ class EngineTests(unittest.TestCase):
   on_error: continue
   actions:
     - {{type: shell, command: "exit 3"}}
-    - {{type: shell, command: 'echo "$AUTOBOOT_AUTOMATION" >> {out}'}}
+    - {{type: shell, command: 'echo "$BOOTDECK_AUTOMATION" >> {out}'}}
 - name: once
   trigger: {{type: login}}
   actions:
@@ -169,7 +169,7 @@ class ServiceStatusTests(unittest.TestCase):
     """How systemd's properties map to the badge state on the Elsewhere tab."""
 
     def run_of(self, **p):
-        from autoboot.external import _service_run
+        from bootdeck.external import _service_run
         base = {"ActiveState": "inactive", "SubState": "dead", "Result": "success",
                 "ExecMainStatus": "0", "ExecMainCode": "0", "Type": "simple"}
         return _service_run({**base, **p})["state"]

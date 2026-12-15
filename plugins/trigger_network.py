@@ -8,7 +8,7 @@ Asks NetworkManager via nmcli every `interval` seconds and fires on a change.
 The state when the daemon starts is the baseline; it doesn't fire for it.
 """
 
-from autoboot.plugin import ActionError, Field, Trigger
+from bootdeck.plugin import ActionError, Field, Trigger
 
 
 def _split_terse(line: str) -> list[str]:

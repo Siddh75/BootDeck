@@ -1,14 +1,14 @@
 # User daemon: runs "login" (and other user-scope) automations inside your
 # desktop session. It starts and stops with the GNOME session.
 [Unit]
-Description=Autoboot login-time automations
-Documentation=file:///opt/autoboot/README.md
+Description=BootDeck login-time automations
+Documentation=file:///opt/bootdeck/README.md
 PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
 Type=simple
-ExecStart=/opt/autoboot/bin/autoboot daemon --scope user
+ExecStart=/opt/bootdeck/bin/bootdeck daemon --scope user
 Restart=on-failure
 RestartSec=5
 

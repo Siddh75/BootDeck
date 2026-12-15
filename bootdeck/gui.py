@@ -30,6 +30,13 @@ ROOT = Path(__file__).resolve().parent.parent
 USER = os.environ.get("USER") or os.getlogin()
 
 
+def _tilde(path) -> str:
+    """/home/you/.config/x -> ~/.config/x, for display."""
+    home = str(Path.home())
+    p = str(path)
+    return "~" + p[len(home):] if p == home or p.startswith(home + "/") else p
+
+
 def _dump(value) -> str:
     if value in (None, {}, []):
         return ""
@@ -599,9 +606,9 @@ class ExternalPage(Gtk.Box):
 
 class MainWindow(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="Autoboot", default_width=900, default_height=640)
-        # AUTOBOOT_CONFIG lets you point the editor at another file (handy for testing).
-        self.path = Path(os.environ.get("AUTOBOOT_CONFIG") or config.default_path())
+        super().__init__(application=app, title="BootDeck", default_width=900, default_height=640)
+        # BOOTDECK_CONFIG lets you point the editor at another file (handy for testing).
+        self.path = Path(os.environ.get("BOOTDECK_CONFIG") or config.default_path())
         self.registry = load_plugins(plugin_dirs("user", Path.home()))
         self.data: list = []
         self.errors: list[str] = []
@@ -707,7 +714,7 @@ class MainWindow(Adw.ApplicationWindow):
     def rebuild(self):
         parent = self.group.get_parent()
         new = Adw.PreferencesGroup(title="Automations",
-                                   description=f"{self.path}" if self.data else
+                                   description=_tilde(self.path) if self.data else
                                    "No automations yet. Click + to add one.")
         self.badges = {}
         for i, item in enumerate(self.data):
@@ -840,7 +847,7 @@ class MainWindow(Adw.ApplicationWindow):
     def on_run(self, _button, i):
         name = self.data[i]["name"]
         self.toast(f"Running “{name}”…")
-        proc = Gio.Subprocess.new([sys.executable, "-I", str(ROOT / "bin/autoboot"), "run", name],
+        proc = Gio.Subprocess.new([sys.executable, "-I", str(ROOT / "bin/bootdeck"), "run", name],
                                   Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE)
 
         def finished(p, res):
@@ -874,12 +881,12 @@ class MainWindow(Adw.ApplicationWindow):
     def on_logs(self, *_):
         out = []
         for label, cmd in (("System daemon (boot jobs)",
-                            ["journalctl", "-u", f"autoboot-system@{USER}", "-b", "-n", "150", "--no-pager"]),
+                            ["journalctl", "-u", f"bootdeck-system@{USER}", "-b", "-n", "150", "--no-pager"]),
                            ("User daemon (login jobs)",
-                            ["journalctl", "--user", "-u", "autoboot", "-b", "-n", "150", "--no-pager"])):
+                            ["journalctl", "--user", "-u", "bootdeck", "-b", "-n", "150", "--no-pager"])):
             r = subprocess.run(cmd, capture_output=True, text=True)
             out.append(f"===== {label}: {' '.join(cmd)}\n{r.stdout or r.stderr}")
-        self._text_dialog("Autoboot logs (this boot)", "\n".join(out))
+        self._text_dialog("BootDeck logs (this boot)", "\n".join(out))
 
     def update_status(self):
         def state(cmd):
@@ -887,8 +894,8 @@ class MainWindow(Adw.ApplicationWindow):
                 return subprocess.run(cmd, capture_output=True, text=True, timeout=3).stdout.strip() or "unknown"
             except (OSError, subprocess.TimeoutExpired):
                 return "unknown"
-        s = state(["systemctl", "is-active", f"autoboot-system@{USER}.service"])
-        u = state(["systemctl", "--user", "is-active", "autoboot.service"])
+        s = state(["systemctl", "is-active", f"bootdeck-system@{USER}.service"])
+        u = state(["systemctl", "--user", "is-active", "bootdeck.service"])
         self.status.set_label(f"System daemon (boot): {s}    User daemon (login): {u}    "
                               "Closing this window doesn't stop them.")
         return True
@@ -896,7 +903,7 @@ class MainWindow(Adw.ApplicationWindow):
 
 class App(Adw.Application):
     def __init__(self):
-        super().__init__(application_id="io.github.autoboot.Editor", flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        super().__init__(application_id="io.github.bootdeck.BootDeck", flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
 
     def do_activate(self):
         win = self.get_active_window() or MainWindow(self)

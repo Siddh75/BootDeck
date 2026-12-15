@@ -13,7 +13,7 @@ no udev rules needed. Devices present at daemon start don't fire.
 
 from pathlib import Path
 
-from autoboot.plugin import Field, Trigger
+from bootdeck.plugin import Field, Trigger
 
 SYSFS = Path("/sys/bus/usb/devices")
 

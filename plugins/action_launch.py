@@ -4,7 +4,7 @@
     - {type: launch, desktop: org.gnome.TextEditor}   # an installed .desktop app id
 
 The app is started with `systemd-run --user` as its own transient unit, the
-same way GNOME starts apps. That matters: it keeps running if the autoboot
+same way GNOME starts apps. That matters: it keeps running if the bootdeck
 daemon restarts or stops, and it gets the session's DISPLAY / WAYLAND_DISPLAY.
 `command` is split like a shell would (quotes work) but no shell runs it; use
 the `shell` action for pipes, &&, etc.
@@ -18,7 +18,7 @@ import time
 import subprocess
 import uuid
 
-from autoboot.plugin import Action, ActionError, Field
+from bootdeck.plugin import Action, ActionError, Field
 
 
 def find_app(app_id: str):
@@ -62,7 +62,7 @@ class LaunchAction(Action):
             name = find_app(app_id)
             if name is False:
                 raise ActionError(f"no installed application with id '{app_id}' "
-                                  "(search with: autoboot apps <words>)")
+                                  "(search with: bootdeck apps <words>)")
             argv = ["gtk-launch", app_id]
             label = app_id
         else:
@@ -75,7 +75,7 @@ class LaunchAction(Action):
 
         if shutil.which("systemd-run"):
             slug = re.sub(r"[^A-Za-z0-9_.-]", "-", label)[:40] or "app"
-            unit = f"autoboot-{slug}-{uuid.uuid4().hex[:6]}"
+            unit = f"bootdeck-{slug}-{uuid.uuid4().hex[:6]}"
             # gtk-launch (and many launcher scripts) start the app and exit at once.
             # By default systemd then stops the unit and kills the app with it, so
             # keep the unit alive for as long as any of its processes run.

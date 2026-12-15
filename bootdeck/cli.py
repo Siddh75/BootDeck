@@ -1,4 +1,4 @@
-"""Command line: `autoboot daemon|validate|list|plugins|run|status`."""
+"""Command line: `bootdeck daemon|validate|list|plugins|run|status`."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from .context import Context
 from .engine import Engine, describe_trigger, run_actions
 from .plugin import load_plugins, plugin_dirs
 
-log = logging.getLogger("autoboot")
+log = logging.getLogger("bootdeck")
 
 
 def _target_user(args) -> str:
@@ -69,7 +69,7 @@ def cmd_list(args) -> int:
     for a in result.automations:
         print(f"{'on ' if a.enabled else 'off'}  {a.scope:6}  {a.name}")
     if result.errors:
-        print(f"({len(result.errors)} invalid automation(s); run `autoboot validate`)", file=sys.stderr)
+        print(f"({len(result.errors)} invalid automation(s); run `bootdeck validate`)", file=sys.stderr)
     return 0
 
 
@@ -146,7 +146,7 @@ def cmd_apps(args) -> int:
 
 
 def cmd_external(args) -> int:
-    """List startup items configured outside Autoboot (autostart, cron, systemd)."""
+    """List startup items configured outside BootDeck (autostart, cron, systemd)."""
     from . import external
     items = external.scan()
     if not args.all:
@@ -173,19 +173,19 @@ def cmd_external(args) -> int:
 
 def cmd_status(args) -> int:
     user = _target_user(args)
-    for label, cmd in (("system", ["systemctl", "is-active", f"autoboot-system@{user}.service"]),
-                       ("user  ", ["systemctl", "--user", "is-active", "autoboot.service"])):
+    for label, cmd in (("system", ["systemctl", "is-active", f"bootdeck-system@{user}.service"]),
+                       ("user  ", ["systemctl", "--user", "is-active", "bootdeck.service"])):
         state = subprocess.run(cmd, capture_output=True, text=True).stdout.strip() or "unknown"
         print(f"{label} daemon: {state}")
-    print("logs:   journalctl -u autoboot-system@%s -b    journalctl --user -u autoboot -b" % user)
+    print("logs:   journalctl -u bootdeck-system@%s -b    journalctl --user -u bootdeck -b" % user)
     return 0
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(prog="autoboot", description="Run simple 'when X, do Y' automations.")
-    p.add_argument("--version", action="version", version=f"autoboot {__version__}")
+    p = argparse.ArgumentParser(prog="bootdeck", description="Run simple 'when X, do Y' automations.")
+    p.add_argument("--version", action="version", version=f"bootdeck {__version__}")
     p.add_argument("-v", "--verbose", action="store_true", help="debug logging (shows every command)")
-    p.add_argument("--config", help="config file (default ~USER/.config/autoboot/automations.yaml)")
+    p.add_argument("--config", help="config file (default ~USER/.config/bootdeck/automations.yaml)")
     p.add_argument("--user", help="whose config to use (default: you, or $SUDO_USER under sudo)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
@@ -199,7 +199,7 @@ def main(argv=None) -> int:
     sub.add_parser("plugins", help="list trigger and action types and their options").set_defaults(func=cmd_plugins)
     sub.add_parser("status", help="show whether the services are running").set_defaults(func=cmd_status)
 
-    ex = sub.add_parser("external", help="list apps and commands set to run outside Autoboot")
+    ex = sub.add_parser("external", help="list apps and commands set to run outside BootDeck")
     ex.add_argument("--all", action="store_true", help="include items installed by packages")
     ex.set_defaults(func=cmd_external)
 

@@ -10,7 +10,7 @@ network adds {state} {target}. Unknown keys are left as they are.
 import shutil
 import string
 
-from autoboot.plugin import Action, ActionError, Field
+from bootdeck.plugin import Action, ActionError, Field
 
 
 class _Keep(dict):
@@ -36,13 +36,13 @@ class NotifyAction(Action):
         "urgency": Field(str, default="normal", choices=("low", "normal", "critical")),
         "timeout": Field(int, help="milliseconds to show it (default: desktop decides)"),
     }
-    EXAMPLE = {"title": "Autoboot", "body": "{automation} ran"}
+    EXAMPLE = {"title": "BootDeck", "body": "{automation} ran"}
 
     def run(self, event):
         c = self.config
         title, body = fill(c["title"], event), fill(c["body"], event)
         if shutil.which("notify-send"):
-            argv = ["notify-send", "--app-name=Autoboot", f"--urgency={c['urgency']}"]
+            argv = ["notify-send", "--app-name=BootDeck", f"--urgency={c['urgency']}"]
             if c["icon"]:
                 argv.append(f"--icon={c['icon']}")
             if c["timeout"] is not None:
@@ -54,7 +54,7 @@ class NotifyAction(Action):
             self.ctx.run(["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications",
                           "--object-path", "/org/freedesktop/Notifications",
                           "--method", "org.freedesktop.Notifications.Notify",
-                          "Autoboot", "0", c["icon"] or "", title, body, "[]", "{}",
+                          "BootDeck", "0", c["icon"] or "", title, body, "[]", "{}",
                           str(c["timeout"] if c["timeout"] is not None else -1)], timeout=15)
         else:
             raise ActionError("neither notify-send nor gdbus found (apt install libnotify-bin)")

@@ -15,7 +15,7 @@ from . import config
 from .context import Context
 from .plugin import ActionError, Registry
 
-log = logging.getLogger("autoboot.engine")
+log = logging.getLogger("bootdeck.engine")
 
 
 class _Running:
@@ -135,7 +135,7 @@ class Engine:
         signal.signal(signal.SIGINT, lambda *_: self._shutdown.set())
         signal.signal(signal.SIGHUP, lambda *_: self._reload.set())
 
-        log.info("autoboot %s daemon starting for user %s%s", self.ctx.scope, self.ctx.user,
+        log.info("bootdeck %s daemon starting for user %s%s", self.ctx.scope, self.ctx.user,
                  " (dry run)" if self.ctx.dry_run else "")
         self.load()
         self.ctx.startup = False  # from now on, boot/login triggers won't fire again

@@ -5,7 +5,7 @@
       password: yourpass123        # 8-63 characters (WPA2)
       # ifname: wlo1               # optional; first Wi-Fi device if omitted
       # band: bg                   # bg = 2.4 GHz (most compatible), a = 5 GHz
-      # con_name: autoboot-hotspot
+      # con_name: bootdeck-hotspot
 
 What it does, all with plain nmcli:
  1. waits for NetworkManager to finish starting (nm-online -s)
@@ -26,7 +26,7 @@ import shutil
 import time
 from pathlib import Path
 
-from autoboot.plugin import Action, ActionError, Field
+from bootdeck.plugin import Action, ActionError, Field
 
 
 def _split(line: str) -> list[str]:
@@ -43,7 +43,7 @@ class HotspotAction(Action):
         "ssid": Field(str, required=True, help="network name (1-32 bytes)"),
         "password": Field(str, required=True, help="WPA2 password, 8-63 characters"),
         "ifname": Field(str, help="Wi-Fi device (see `nmcli device`); default: the first one"),
-        "con_name": Field(str, default="autoboot-hotspot", help="NetworkManager connection name"),
+        "con_name": Field(str, default="bootdeck-hotspot", help="NetworkManager connection name"),
         "band": Field(str, default="bg", choices=("bg", "a"), help="bg = 2.4 GHz, a = 5 GHz"),
         "channel": Field(int, help="Wi-Fi channel (optional; must suit the band)"),
         "autoconnect": Field(bool, default=True, help="let NetworkManager start it at boot too"),

@@ -15,7 +15,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 
-from autoboot.plugin import Field, Trigger
+from bootdeck.plugin import Field, Trigger
 
 _NAMES = {
     3: {n: i for i, n in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)},

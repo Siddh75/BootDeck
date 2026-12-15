@@ -4,7 +4,7 @@ A plugin is one Python file in a plugins folder. It defines one or more
 Trigger / Action subclasses and a module-level ``register(registry)``
 function that hands them to the registry:
 
-    from autoboot.plugin import Action, Field
+    from bootdeck.plugin import Action, Field
 
     class Beep(Action):
         TYPE = "beep"
@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-log = logging.getLogger("autoboot.plugins")
+log = logging.getLogger("bootdeck.plugins")
 
 #: The two places automations run.
 #: "system" = root service started at boot, before anyone logs in.
@@ -57,7 +57,7 @@ class Field:
     type     -- a Python type or tuple of types the value must be (int, str, ...)
     required -- the option must be present
     default  -- value used when the option is absent
-    help     -- one line shown by `autoboot plugins` and in the GUI
+    help     -- one line shown by `bootdeck plugins` and in the GUI
     choices  -- if set, the value must be one of these
     """
 
@@ -95,7 +95,7 @@ class _Plugin:
     KIND = "plugin"
     #: The name used as `type:` in the YAML.
     TYPE = ""
-    #: One sentence, shown in `autoboot plugins` and the GUI.
+    #: One sentence, shown in `bootdeck plugins` and the GUI.
     DESCRIPTION = ""
     #: Option name -> Field. Keys not listed here are rejected as typos.
     FIELDS: dict[str, Field] = {}
@@ -105,8 +105,8 @@ class _Plugin:
     EXAMPLE: dict = {}
 
     def __init__(self, config: dict, ctx):
-        self.ctx = ctx  # autoboot.context.Context: scope, user, run(), ...
-        self.log = logging.getLogger(f"autoboot.{self.KIND}.{self.TYPE}")
+        self.ctx = ctx  # bootdeck.context.Context: scope, user, run(), ...
+        self.log = logging.getLogger(f"bootdeck.{self.KIND}.{self.TYPE}")
         # Options with defaults filled in; validation has already happened.
         self.config = {key: config.get(key, f.default) for key, f in self.FIELDS.items()}
 
@@ -217,7 +217,7 @@ def load_plugins(dirs: list[Path], trusted_only: bool = False) -> Registry:
                 continue
             registry._current_file = str(path)
             try:
-                module_name = f"autoboot_plugin_{path.stem}"
+                module_name = f"bootdeck_plugin_{path.stem}"
                 spec = importlib.util.spec_from_file_location(module_name, path)
                 module = importlib.util.module_from_spec(spec)
                 sys.modules[module_name] = module
@@ -235,7 +235,7 @@ def load_plugins(dirs: list[Path], trusted_only: bool = False) -> Registry:
 def plugin_dirs(scope: str, home: str | os.PathLike) -> list[Path]:
     """Where plugins are looked up, lowest priority first."""
     builtin = Path(__file__).resolve().parent.parent / "plugins"
-    dirs = [builtin, Path("/etc/autoboot/plugins")]
+    dirs = [builtin, Path("/etc/bootdeck/plugins")]
     if scope == "user":
-        dirs.append(Path(home) / ".config/autoboot/plugins")
+        dirs.append(Path(home) / ".config/bootdeck/plugins")
     return dirs

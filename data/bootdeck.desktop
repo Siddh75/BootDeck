@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Autoboot
+Name=BootDeck
 Comment=Edit "when X happens, do Y" automations
-Exec=/usr/local/bin/autoboot-gui
+Exec=/usr/local/bin/bootdeck-gui
 Icon=preferences-system
 Terminal=false
 Categories=Settings;Utility;GTK;
